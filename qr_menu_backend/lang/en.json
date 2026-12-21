@@ -1,0 +1,12 @@
+{
+    "welcome": "Welcome to Table Number",
+    "price": "Price",
+    "order_btn": "Order Now",
+    "empty_menu": "Sorry, no drinks are available right now.",
+    "currency": "IQD",
+    "success_msg": "Your order has been sent successfully!",
+    "total": "Total",
+    "note_placeholder": "Notes or special requests...",
+    "order_error": "Your order was not sent. Please try again.",
+    "item_unavailable": "One of the items is no longer available. Please choose again."
+}
