@@ -106,4 +106,19 @@ class CafeTest extends TestCase
         $this->get('/print-qr/1')->assertForbidden();
         $this->get($this->getJson('/api/admin/tables')->json('data.0.print_path'))->assertOk()->assertSee('<svg', false);
     }
+
+    public function test_home_shows_table_codes_only_on_the_server_computer(): void
+    {
+        config(['app.url' => 'http://192.168.1.158:8000']);
+        $this->app['env'] = 'local';
+        $table = Table::create(['table_number' => '1']);
+
+        foreach (['127.0.0.1' => true, '192.168.1.158' => true, '192.168.1.20' => false] as $ip => $visible) {
+            $page = $this->withServerVariables(['REMOTE_ADDR' => $ip])->get('/')->assertOk();
+            $visible ? $page->assertSee($table->token) : $page->assertDontSee($table->token);
+        }
+
+        $this->app['env'] = 'production';
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->get('/')->assertDontSee($table->token);
+    }
 }

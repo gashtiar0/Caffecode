@@ -11,8 +11,14 @@ import 'theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await EasyLocalization.ensureInitialized();
-  await Api.instance.load();
+  try {
+    await EasyLocalization.ensureInitialized();
+    await Api.instance.load();
+  } catch (e) {
+    // لەجیاتی شاشەیەکی ڕەش، هۆکارەکە پیشان بدە
+    runApp(StartupError(error: e));
+    return;
+  }
 
   runApp(
     EasyLocalization(
@@ -23,6 +29,22 @@ void main() async {
       child: const MyApp(),
     ),
   );
+}
+
+class StartupError extends StatelessWidget {
+  final Object error;
+  const StartupError({super.key, required this.error});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: Scaffold(
+          body: SafeArea(
+            child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: SelectableText('Startup error:\n\n$error')),
+          ),
+        ),
+      );
 }
 
 class MyApp extends StatelessWidget {
