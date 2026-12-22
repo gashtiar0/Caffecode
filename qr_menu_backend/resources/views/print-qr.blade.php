@@ -49,6 +49,7 @@
         }
         
         @media print {
+            .no-print { display: none; }
             body {
                 background-color: white;
             }
@@ -68,6 +69,11 @@
         <div class="qr">{!! $qrCode !!}</div>
         
         <div class="instruction">Scan to view our menu</div>
+        {{-- لە چاپدا دەرناکەوێت: بۆ ئەوەی بزانیت QR ـەکە بۆ کوێ دەڕوات --}}
+        <p class="no-print" dir="ltr"><a href="{{ $table->menuUrl() }}">{{ $table->menuUrl() }}</a></p>
+        @if(preg_match('#//(localhost|127\.|10\.0\.2\.2)#', $table->menuUrl()))
+            <p class="no-print" style="color: #B71C1C; font-weight: bold;">ئەم QR ـە لە مۆبایل ناکرێتەوە! سێرڤەرەکە بە start.bat هەڵبکە و ئەم لاپەڕەیە نوێ بکەرەوە.</p>
+        @endif
     </div>
 
 </body>

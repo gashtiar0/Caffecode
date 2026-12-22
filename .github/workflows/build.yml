@@ -41,3 +41,40 @@ jobs:
         with:
           name: cafe-admin-apk
           path: cafe_admin/build/app/outputs/flutter-apk/app-release.apk
+  windows-start:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    env:
+      CAFE_ADMIN_EMAIL: test@example.com
+      CAFE_ADMIN_PASSWORD: only-for-this-test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: coffe code
+      - name: Install PHP the way the README user does
+        run: iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.4'))
+      - name: Run start.ps1 twice and use the server over the network address
+        working-directory: coffe code
+        run: |
+          foreach ($round in 1, 2) {
+            $p = Start-Process powershell -PassThru -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File "start.ps1"' -RedirectStandardOutput "out$round.txt" -RedirectStandardError "err$round.txt"
+            $url = $null
+            for ($i = 0; $i -lt 90 -and -not $url; $i++) {
+              Start-Sleep 5
+              if ($p.HasExited) { break }
+              if ((Get-Content "out$round.txt" -Raw) -match 'QR address : (\S+)') { $url = $Matches[1]; Start-Sleep 8 }
+            }
+            Get-Content "out$round.txt", "err$round.txt"
+            if (-not $url) { throw 'The server did not start' }
+            if ($url -match 'localhost|127\.') { throw 'Wrong address' }
+            $login = Invoke-RestMethod "$url/api/admin/login" -Method Post -Body @{ email = $env:CAFE_ADMIN_EMAIL; password = $env:CAFE_ADMIN_PASSWORD }
+            $tables = Invoke-RestMethod "$url/api/admin/tables" -Headers @{ Authorization = "Bearer $($login.token)"; Accept = 'application/json' }
+            $page = (Invoke-WebRequest "$url$($tables.data[0].print_path)" -UseBasicParsing).Content
+            if ($page -notmatch "href=`"($([regex]::Escape($url))/menu/\w+)`"") { throw 'The QR does not use the network address' }
+            if ((Invoke-WebRequest $Matches[1] -UseBasicParsing).StatusCode -ne 200) { throw 'Menu failed' }
+            Invoke-WebRequest $url -UseBasicParsing | Out-Null
+            Write-Host "ROUND $round OK $url"
+          }

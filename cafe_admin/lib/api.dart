@@ -20,7 +20,15 @@ class Api {
   static final Api instance = Api._();
 
   static const _timeout = Duration(seconds: 15);
-  static const _defaultUrl = String.fromEnvironment('API_URL', defaultValue: 'http://127.0.0.1:8000');
+  static const _configuredUrl = String.fromEnvironment('API_URL');
+
+  /// 10.0.2.2 لەناو ئیمولەیتەری ئەندرۆیددا واتە کۆمپیوتەرەکە.
+  static String get _defaultUrl {
+    if (_configuredUrl.isNotEmpty) return _configuredUrl;
+    final emulator = kDebugMode && !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    return emulator ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000';
+  }
+
 
   late SharedPreferences _prefs;
   String baseUrl = _defaultUrl;
