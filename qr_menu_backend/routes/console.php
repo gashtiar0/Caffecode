@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Product;
 use App\Models\Table;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
@@ -80,6 +81,17 @@ Artisan::command('cafe:env {url}', function (string $url) {
 Artisan::command('cafe:ready', function () {
     if (Table::doesntExist()) {
         $this->callSilently('db:seed', ['--force' => true]);
+    }
+
+    // مینیوی نموونە، تەنها ئەگەر هەرگیز هیچ بەرهەمێک نەبووبێت
+    if (Product::withTrashed()->doesntExist()) {
+        foreach ([
+            ['چای', 1000, 'tea'], ['کاپۆچینۆ', 3000, 'cappuccino'], ['لاتێ', 3500, 'latte'],
+            ['سمووزی', 4000, 'smoothie'], ['میلکشەیک', 4500, 'milkshake'], ['ئایسکرێم', 4000, 'icecream'],
+            ['کێکی فراولە', 4500, 'cake'], ['کرێپ', 5000, 'crepe'], ['وافڵ', 5500, 'waffle'],
+        ] as [$name, $price, $image]) {
+            Product::create(['name' => $name, 'price' => $price, 'image' => "demo-{$image}.webp"]);
+        }
     }
 
     if ($admin = User::first()) {

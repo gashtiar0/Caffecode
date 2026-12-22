@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -44,7 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _fail(String key) {
     if (!mounted) return;
     setState(() => _busy = false);
-    showMessage(context, key.tr(), color: Colors.red[700]);
+    showMessage(context, key.tr(), color: AppColors.danger);
   }
 
   @override
@@ -57,35 +58,49 @@ class _LoginScreenState extends State<LoginScreen> {
             constraints: const BoxConstraints(maxWidth: 400),
             child: Column(
               children: [
-                const Icon(Icons.coffee_rounded, size: 90, color: Color(0xFF6D4C41)),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [AppColors.green, AppColors.greenLight]),
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.coffee_outlined, size: 60, color: AppColors.gold),
+                      const SizedBox(height: 10),
+                      Text(
+                        'login_title'.tr(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 24),
                 TextField(
                   controller: _url,
                   keyboardType: TextInputType.url,
-                  decoration: InputDecoration(labelText: 'server_url'.tr(), border: const OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: 'server_url'.tr()),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(labelText: 'email'.tr(), border: const OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: 'email'.tr()),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _password,
                   obscureText: true,
                   onSubmitted: (_) => _login(),
-                  decoration: InputDecoration(labelText: 'password'.tr(), border: const OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: 'password'.tr()),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6D4C41),
-                      foregroundColor: Colors.white,
-                    ),
                     onPressed: _busy ? null : _login,
                     child: Text('login'.tr()),
                   ),

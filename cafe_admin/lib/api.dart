@@ -30,6 +30,9 @@ class Api {
   }
 
 
+  /// تاقیکردنەوەکان دەتوانن سێرڤەرێکی ساختە لێرە دابنێن.
+  http.Client client = http.Client();
+
   late SharedPreferences _prefs;
   String baseUrl = _defaultUrl;
   String? _token;
@@ -53,7 +56,7 @@ class Api {
       request.headers['Content-Type'] = 'application/json';
       request.body = json.encode(body);
     }
-    return _read(await http.Response.fromStream(await request.send().timeout(_timeout)).timeout(_timeout));
+    return _read(await http.Response.fromStream(await client.send(request).timeout(_timeout)).timeout(_timeout));
   }
 
   Future<dynamic> _read(http.Response response) async {
@@ -110,7 +113,7 @@ class Api {
       request.files.add(http.MultipartFile.fromBytes('image', image, filename: imageName ?? 'image.jpg'));
     }
     const uploadTimeout = Duration(seconds: 60);
-    await _read(await http.Response.fromStream(await request.send().timeout(uploadTimeout)).timeout(uploadTimeout));
+    await _read(await http.Response.fromStream(await client.send(request).timeout(uploadTimeout)).timeout(uploadTimeout));
   }
 
   Future<void> updatePrice(int id, double price) => _send('PUT', '/products/$id/price', body: {'price': price});

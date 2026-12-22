@@ -8,5 +8,17 @@
     "total": "Total",
     "note_placeholder": "Notes or special requests...",
     "order_error": "Your order was not sent. Please try again.",
-    "item_unavailable": "One of the items is no longer available. Please choose again."
+    "item_unavailable": "One of the items is no longer available. Please choose again.",
+    "hero_title": "Good moments, better taste",
+    "hero_text": "Order from your table and we will bring it to you.",
+    "new_item": "New on the menu",
+    "table": "Table",
+    "menu": "Menu",
+    "search": "Search the menu...",
+    "no_results": "Nothing found",
+    "view_cart": "View order",
+    "your_order": "Your order",
+    "add": "Add",
+    "success_text": "We have it and are preparing it now.",
+    "scan": "Scan to see the menu and order"
 }

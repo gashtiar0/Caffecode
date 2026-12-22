@@ -1,314 +1,206 @@
+@php($locale = app()->getLocale())
+@php($newest = $products->filter(fn ($p) => $p->image && $p->image !== 'default.png')->sortByDesc('id')->first())
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() == 'en' ? 'ltr' : 'rtl' }}">
+<html lang="{{ $locale === 'ku' ? 'ckb' : $locale }}" dir="{{ $locale === 'en' ? 'ltr' : 'rtl' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Menu</title>
+    <meta name="theme-color" content="#F8F2EA">
+    <title>{{ config('app.name') }} - {{ __('menu') }}</title>
+    @include('partials.theme')
     <style>
-        body { 
-            font-family: tahoma, sans-serif; 
-            background-color: #F7F3EB; 
-            padding: 15px; 
-            color: #4E342E; 
-            padding-bottom: 160px; /* Added so the large floating cart doesn't cover the products */
-            position: relative; 
-            overflow-x: hidden; 
-        }
-        
-        /* --- Coffee Bean Background Decorations --- */
-        .bg-decor {
-            position: fixed; 
-            z-index: -1; 
-            pointer-events: none; 
-            mix-blend-mode: multiply; 
-        }
-        
-        .bean-1 { top: -40px; left: -40px; width: 220px; transform: rotate(-30deg); opacity: 0.35; }
-        .bean-2 { top: 60px; right: -50px; width: 140px; transform: rotate(60deg); opacity: 0.25; }
-        .bean-3 { top: 45%; left: -30px; width: 100px; transform: rotate(110deg); opacity: 0.2; }
-        .bean-4 { top: 30%; right: 20px; width: 80px; transform: rotate(-45deg); opacity: 0.15; }
-        .bean-5 { bottom: 120px; left: 30px; width: 90px; transform: rotate(20deg); opacity: 0.3; }
-        .bean-6 { bottom: -30px; right: -30px; width: 190px; transform: rotate(150deg); opacity: 0.35; }
-        /* ---------------------------------- */
+        body { padding-bottom: 110px; }
+        .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
 
-        h2 { text-align: center; color: #5D4037; font-size: 22px; }
-        hr { border: 0; height: 1px; background-color: #D7CCC8; margin-bottom: 20px; }
+        header { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
+        .brand { display: flex; align-items: center; gap: 8px; color: var(--green); font-weight: 800; font-size: 20px; }
+        .langs { display: flex; background: var(--sand); border-radius: 99px; padding: 3px; }
+        .langs a { padding: 5px 11px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--text); text-decoration: none; }
+        .langs a.active { background: var(--green); color: #fff; }
 
-        .lang-switcher {
-            text-align: center;
-            margin-bottom: 20px;
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-        }
-        .lang-switcher a {
-            text-decoration: none;
-            background-color: #D7CCC8;
-            color: #4E342E;
-            padding: 6px 18px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: bold;
-            transition: 0.3s;
-        }
-        .lang-switcher a:hover { background-color: #8D6E63; color: white; }
-        .lang-switcher a.active { background-color: #6D4C41; color: white; }
+        .hero { position: relative; overflow: hidden; display: flex; align-items: center; background: linear-gradient(135deg, var(--green), var(--green-2)); color: #fff; border-radius: 26px; min-height: 200px; }
+        .hero > div { flex: 1; padding: 24px; }
+        .table-chip { display: inline-block; background: rgba(255,255,255,.14); border-radius: 99px; padding: 3px 14px; font-size: 14px; font-weight: 600; }
+        .hero h1 { font-size: clamp(24px, 6.5vw, 36px); font-weight: 800; line-height: 1.4; margin: 10px 0 6px; text-wrap: balance; }
+        .hero p { margin: 0; opacity: .85; font-size: 15px; }
+        .hero-pic { flex: 0 0 38%; align-self: stretch; margin: 14px; background: var(--cream); border-radius: 18px; padding: 10px; color: var(--text); text-align: center; display: flex; flex-direction: column; justify-content: center; }
+        .hero-pic small { color: #8A5E1F; font-weight: 700; font-size: 12px; }
+        .hero-pic img { width: 100%; height: 110px; object-fit: contain; mix-blend-mode: multiply; }
+        .hero-pic b { font-size: 14px; }
 
-        #menu-list {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr); 
-            gap: 12px; 
-        }
+        .alert { background: #9F2D20; color: #fff; border-radius: 16px; padding: 14px 18px; margin-top: 14px; font-weight: 600; }
+        .success { display: flex; gap: 14px; align-items: center; background: var(--card); border: 2px solid var(--green-2); border-radius: 20px; padding: 16px; margin-top: 14px; }
+        .success .tick { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 22px; }
+        .success b { color: var(--green); font-size: 17px; } .success span { display: block; color: var(--muted); font-size: 14px; }
 
-        .product-card { 
-            background: white; 
-            padding: 10px; 
-            border-radius: 12px; 
-            box-shadow: 0 4px 8px rgba(109, 76, 65, 0.08); 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            text-align: center;
-            border: 1px solid #EFEBE9;
-            background-color: rgba(255, 255, 255, 0.95); 
-        }
+        .bar { display: flex; align-items: center; gap: 14px; margin: 22px 0 14px; }
+        .bar h2 { margin: 0; color: var(--green); font-size: 24px; font-weight: 800; }
+        .bar input { flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--sand); border-radius: 99px; padding: 10px 18px; font-size: 16px; }
 
-        .product-image {
-            width: 100%; 
-            height: 120px; 
-            border-radius: 8px;
-            object-fit: cover;
-            border: 1px solid #D7CCC8;
-            margin-bottom: 10px;
-        }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 14px; }
+        .card { background: var(--card); border-radius: 22px; padding: 8px; box-shadow: 0 6px 18px rgba(31,61,46,.07); display: flex; flex-direction: column; }
+        .pic { background: var(--sand); border-radius: 16px; height: 135px; padding: 8px; }
+        .pic img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; display: block; }
+        .card h3 { margin: 10px 6px 0; font-size: 16px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+        .foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 6px 6px; margin-top: auto; min-height: 50px; }
+        .price { font-weight: 800; color: var(--green); font-size: 16px; white-space: nowrap; } .price small { font-weight: 500; color: var(--muted); font-size: 12px; }
+        .card:has(.qty.on) .price small { display: none; }
+        .qty { user-select: none; touch-action: manipulation; display: flex; align-items: center; background: var(--sand); border-radius: 99px; }
+        .round { width: 36px; height: 36px; border-radius: 50%; background: var(--green); color: #fff; font-size: 22px; line-height: 1; display: grid; place-items: center; }
+        .qty .minus { background: transparent; color: var(--green); }
+        .qty output { min-width: 18px; text-align: center; font-weight: 800; }
+        .qty:not(.on) .minus, .qty:not(.on) output { display: none; }
+        .empty { text-align: center; color: var(--muted); padding: 40px 0; }
 
-        .product-info {
-            width: 100%;
-            margin-bottom: 10px;
-        }
+        .cart-bar { position: fixed; inset-inline: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--cream) 35%); }
+        .cart-bar button { width: 100%; max-width: 828px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; background: var(--green); color: #fff; border-radius: 99px; padding: 15px 22px; font-weight: 700; box-shadow: 0 10px 24px rgba(31,61,46,.3); }
+        .cart-bar i { font-style: normal; background: var(--gold); color: #1b1206; border-radius: 99px; padding: 0 9px; margin-inline-end: 8px; }
 
-        .product-name {
-            font-size: 15px;
-            font-weight: bold;
-            display: block;
-            margin-bottom: 4px;
-            color: #4E342E;
-        }
-
-        .price { 
-            color: #8D6E63; 
-            font-weight: bold; 
-            font-size: 13px; 
-        }
-
-        .qty-controls {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            width: 100%;
-            margin-top: auto; 
-        }
-        .qty-btn {
-            background-color: #EFEBE9;
-            color: #5D4037;
-            border: none;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            font-size: 18px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .qty-btn:hover { background-color: #8D6E63; color: white; }
-        .qty-display { font-size: 16px; font-weight: bold; width: 20px; text-align: center; }
-
-        /* Updated Floating Cart Style */
-        .floating-cart {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            background-color: #6D4C41;
-            color: white;
-            padding: 15px 20px;
-            display: none; /* Changed to block via JavaScript */
-            box-shadow: 0 -4px 10px rgba(0,0,0,0.2);
-            box-sizing: border-box;
-            border-top-left-radius: 20px;
-            border-top-right-radius: 20px;
-            z-index: 1000;
-        }
-
-        /* Order Note Input Style */
-        .order-note-input {
-            width: 100%;
-            padding: 10px;
-            border-radius: 8px;
-            border: none;
-            margin-bottom: 15px;
-            font-family: inherit;
-            resize: none;
-            box-sizing: border-box;
-            color: #4E342E;
-            background-color: #F7F3EB;
-        }
-        .order-note-input::placeholder { color: #8D6E63; }
-
-        .submit-btn {
-            background-color: white;
-            color: #6D4C41;
-            border: none;
-            padding: 10px 25px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 16px;
-            cursor: pointer;
-            font-family: inherit;
-        }
-
-        .success-msg { 
-            background-color: #8D6E63; 
-            color: white; 
-            padding: 15px; 
-            text-align: center; 
-            margin-bottom: 20px; 
-            border-radius: 8px; 
-            font-weight: bold; 
-        }
+        dialog { border: 0; width: 100%; max-width: 560px; margin: auto auto 0; background: var(--cream); color: var(--text); border-radius: 28px 28px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); max-height: 88dvh; }
+        dialog::backdrop { background: rgba(20,32,25,.55); }
+        .sheet-head { display: flex; justify-content: space-between; align-items: center; } .sheet-head h2 { margin: 0; color: var(--green); }
+        .close { background: var(--sand); width: 38px; height: 38px; border-radius: 50%; font-size: 20px; }
+        .line { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--sand); } .line b { flex: 1; }
+        dialog textarea { width: 100%; margin: 14px 0; background: var(--card); border: 1px solid var(--sand); border-radius: 16px; padding: 12px 16px; font-size: 16px; resize: vertical; }
+        .total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; color: var(--green); margin-bottom: 14px; }
+        .send { width: 100%; background: var(--green); color: #fff; border-radius: 99px; padding: 15px; font-weight: 800; font-size: 17px; } .send:disabled { opacity: .5; }
+        [hidden] { display: none !important; }
     </style>
 </head>
 <body>
+<div class="wrap">
+    <header>
+        <div class="brand">@include('partials.logo') {{ config('app.name') }}</div>
+        <nav class="langs">
+            @foreach(['ku' => 'کوردی', 'ar' => 'عربي', 'en' => 'EN'] as $code => $label)
+                <a href="/lang/{{ $code }}" @class(['active' => $locale === $code])>{{ $label }}</a>
+            @endforeach
+        </nav>
+    </header>
 
-    <img src="{{ asset('images/bean.png') }}" class="bg-decor bean-1" alt="coffee">
-    <img src="{{ asset('images/bean.png') }}" class="bg-decor bean-2" alt="coffee">
-    <img src="{{ asset('images/bean.png') }}" class="bg-decor bean-3" alt="coffee">
-    <img src="{{ asset('images/bean.png') }}" class="bg-decor bean-4" alt="coffee">
-    <img src="{{ asset('images/bean.png') }}" class="bg-decor bean-5" alt="coffee">
-    <img src="{{ asset('images/bean.png') }}" class="bg-decor bean-6" alt="coffee">
-
-    <div class="lang-switcher">
-        <a href="/lang/ku" class="{{ app()->getLocale() == 'ku' ? 'active' : '' }}">کوردی</a>
-        <a href="/lang/ar" class="{{ app()->getLocale() == 'ar' ? 'active' : '' }}">عربي</a>
-        <a href="/lang/en" class="{{ app()->getLocale() == 'en' ? 'active' : '' }}">English</a>
-    </div>
-
-    <h2>{{ __('welcome') }} ({{ $table->table_number }}) ☕</h2>
-    <hr>
+    <section class="hero">
+        <div>
+            <span class="table-chip">{{ __('table') }} {{ $table->table_number }}</span>
+            <h1>{{ __('hero_title') }}</h1>
+            <p>{{ __('hero_text') }}</p>
+        </div>
+        @if($newest)
+            <div class="hero-pic">
+                <small>{{ __('new_item') }}</small>
+                <img src="{{ $newest->image_url }}" alt="">
+                <b>{{ $newest->name }}</b>
+            </div>
+        @endif
+    </section>
 
     @if(session('success'))
-        <div class="success-msg">
-            {{ __('success_msg') }}
-        </div>
+        <div class="success" role="status"><div class="tick">✓</div><div><b>{{ __('success_msg') }}</b><span>{{ __('success_text') }}</span></div></div>
     @endif
-
     @if(session('error'))
-        <div class="success-msg" style="background-color: #B71C1C;">
-            {{ __(session('error')) }}
-        </div>
+        <div class="alert" role="alert">{{ __(session('error')) }}</div>
     @endif
 
-    <div id="menu-list">
+    <div class="bar">
+        <h2>{{ __('menu') }}</h2>
+        @if($products->count() > 6)
+            <input id="search" type="search" placeholder="{{ __('search') }}" aria-label="{{ __('search') }}">
+        @endif
+    </div>
+
+    <main class="grid">
         @foreach($products as $product)
-            <div class="product-card">
-     <img src="{{ $product->image_url }}" alt="{{ $product->name }}" loading="lazy" class="product-image"> 
-                
-                <div class="product-info">
-                    <span class="product-name">{{ $product->name }}</span>
-                    <span class="price">{{ number_format($product->price) }} {{ __('currency') }}</span>
+            <article class="card" data-id="{{ $product->id }}" data-name="{{ $product->name }}" data-price="{{ (float) $product->price }}">
+                <div class="pic"><img src="{{ $product->image_url }}" alt="" loading="lazy"></div>
+                <h3>{{ $product->name }}</h3>
+                <div class="foot">
+                    <span class="price">{{ number_format($product->price) }} <small>{{ __('currency') }}</small></span>
+                    <div class="qty">
+                        <button type="button" class="round minus" onclick="change({{ $product->id }}, -1)" aria-label="-">−</button>
+                        <output>0</output>
+                        <button type="button" class="round plus" onclick="change({{ $product->id }}, 1)" aria-label="{{ __('add') }} {{ $product->name }}">+</button>
+                    </div>
                 </div>
-                
-                <div class="qty-controls">
-                    <button type="button" class="qty-btn" onclick="updateCart({{ $product->id }}, -1, {{ $product->price }})">-</button>  
-                    <span id="qty-{{ $product->id }}" class="qty-display">0</span>
-                    <button type="button" class="qty-btn" onclick="updateCart({{ $product->id }}, 1, {{ $product->price }})">+</button>  
-                </div>
-            </div>
+            </article>
         @endforeach
-    </div>
+    </main>
+    <p class="empty" id="empty" @if($products->isNotEmpty()) hidden @endif>{{ $products->isEmpty() ? __('empty_menu') : __('no_results') }}</p>
+</div>
 
-    @if($products->isEmpty())
-        <p style="text-align: center; color: #8D6E63; margin-top: 40px;">{{ __('empty_menu') }}</p>
-    @endif
+<div class="cart-bar" id="cart-bar" hidden>
+    <button type="button" onclick="sheet.showModal()">
+        <span><i id="cart-count">0</i>{{ __('view_cart') }}</span>
+        <span><span class="cart-total">0</span> {{ __('currency') }}</span>
+    </button>
+</div>
 
-    <div class="floating-cart" id="floating-cart">
-        <form id="main-order-form" action="{{ route('order.submit', $table) }}" method="POST" style="margin: 0;">
-            @csrf 
-            <input type="hidden" name="cart_data" id="cart-data-input">
-            
-            <textarea name="note" class="order-note-input" rows="2" maxlength="500" placeholder="{{ __('note_placeholder') }}"></textarea>
-            
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <span style="font-size: 14px; opacity: 0.9;">{{ __('total') }}:</span><br>
-                    <strong id="cart-total" style="font-size: 20px;">0</strong> <strong style="font-size: 14px;">{{ __('currency') }}</strong>
-                </div>
-                <button type="button" class="submit-btn" id="submit-btn" onclick="submitOrder()">{{ __('order_btn') }}</button>  
-            </div>
-        </form>
-    </div>
+<dialog id="sheet" aria-label="{{ __('your_order') }}">
+    <div class="sheet-head"><h2>{{ __('your_order') }}</h2><button type="button" class="close" onclick="sheet.close()" aria-label="×">×</button></div>
+    <div id="lines"></div>
+    <form id="main-order-form" action="{{ route('order.submit', $table) }}" method="POST">
+        @csrf
+        <input type="hidden" name="cart_data" id="cart-data-input">
+        <textarea name="note" rows="2" maxlength="500" placeholder="{{ __('note_placeholder') }}" aria-label="{{ __('note_placeholder') }}"></textarea>
+        <div class="total"><span>{{ __('total') }}</span><span><span class="cart-total">0</span> {{ __('currency') }}</span></div>
+        <button type="submit" class="send" id="submit-btn">{{ __('order_btn') }}</button>
+    </form>
+</dialog>
 
-    <script>
-        // گەڕانەوە بە دوگمەی Back: لاپەڕەکە نوێ بکەرەوە با سەبەتەی کۆن نەمێنێت
-        window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+<script>
+    // گەڕانەوە بە دوگمەی Back: لاپەڕەکە نوێ بکەرەوە با سەبەتەی کۆن نەمێنێت
+    addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
-        let cart = {};
-        let totalAmount = 0;
+    const $ = id => document.getElementById(id);
+    const sheet = $('sheet');
+    const cards = [...document.querySelectorAll('.card')];
+    const byId = Object.fromEntries(cards.map(c => [c.dataset.id, c]));
+    const cart = {};
 
-        function updateCart(productId, change, price) {
-            if (!cart[productId]) {
-                cart[productId] = { qty: 0, price: price };
-            }
+    function change(id, by) {
+        cart[id] = Math.min(50, Math.max(0, (cart[id] || 0) + by));
+        if (!cart[id]) delete cart[id];
+        render();
+    }
 
-            let newQty = cart[productId].qty + change;
-            if (newQty < 0) newQty = 0;
-            if (newQty > 50) newQty = 50;
+    function render() {
+        let total = 0, count = 0;
+        cards.forEach(card => {
+            const qty = cart[card.dataset.id] || 0;
+            total += qty * Number(card.dataset.price);
+            count += qty;
+            card.querySelector('output').textContent = qty;
+            card.querySelector('.qty').classList.toggle('on', qty > 0);
+        });
+        document.querySelectorAll('.cart-total').forEach(el => el.textContent = total.toLocaleString('en'));
+        $('cart-count').textContent = count;
+        $('cart-bar').hidden = count === 0;
+        if (!count && sheet.open) sheet.close();
 
-            cart[productId].qty = newQty;
-            document.getElementById('qty-' + productId).innerText = newQty;
+        $('lines').replaceChildren(...Object.keys(cart).map(id => {
+            const line = document.createElement('div');
+            line.className = 'line';
+            const name = document.createElement('b');
+            name.textContent = byId[id].dataset.name;
+            const qty = byId[id].querySelector('.qty').cloneNode(true);
+            const price = document.createElement('span');
+            price.className = 'price';
+            price.textContent = (cart[id] * Number(byId[id].dataset.price)).toLocaleString('en');
+            line.append(name, price, qty);
+            return line;
+        }));
+    }
 
-            calculateTotal();
-        }
+    $('search')?.addEventListener('input', e => {
+        const term = e.target.value.trim().toLowerCase();
+        cards.forEach(c => c.hidden = !c.dataset.name.toLowerCase().includes(term));
+        $('empty').hidden = cards.some(c => !c.hidden);
+    });
 
-        function calculateTotal() {
-            totalAmount = 0;
-            let totalItems = 0;
+    sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 
-            for (let id in cart) {
-                totalAmount += cart[id].qty * cart[id].price;
-                totalItems += cart[id].qty;
-            }
-
-            document.getElementById('cart-total').innerText = totalAmount.toLocaleString();
-
-            let floatingCart = document.getElementById('floating-cart');
-            if (totalItems > 0) {
-                floatingCart.style.display = 'block'; // Changed to block
-            } else {
-                floatingCart.style.display = 'none';
-            }
-        }
-
-        function submitOrder() {
-            if (totalAmount === 0) return;
-
-            let itemsToOrder = [];
-            for (let id in cart) {
-                if (cart[id].qty > 0) {
-                    itemsToOrder.push({ id: Number(id), qty: cart[id].qty });
-                }
-            }
-
-            document.getElementById('cart-data-input').value = JSON.stringify(itemsToOrder);
-
-            // با دوو جار دەستنان دوو داواکاری نەنێرێت
-            document.getElementById('submit-btn').disabled = true;
-            document.getElementById('main-order-form').submit();
-        }
-    </script>
+    $('main-order-form').addEventListener('submit', () => {
+        $('cart-data-input').value = JSON.stringify(Object.entries(cart).map(([id, qty]) => ({ id: Number(id), qty })));
+        $('submit-btn').disabled = true; // با دوو جار دەستنان دوو داواکاری نەنێرێت
+    });
+</script>
 </body>
 </html>

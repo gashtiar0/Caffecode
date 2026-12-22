@@ -54,5 +54,11 @@
   "print_qr": "Print QR",
   "product_added": "Product added ✔️",
   "product_shown": "Shown on the menu",
-  "product_hidden": "Hidden from the menu"
+  "product_hidden": "Hidden from the menu",
+  "nav_orders": "Orders",
+  "nav_menu": "Menu",
+  "nav_tables": "Tables",
+  "nav_sales": "Sales",
+  "currency": "IQD",
+  "login_title": "Cafe management"
 }

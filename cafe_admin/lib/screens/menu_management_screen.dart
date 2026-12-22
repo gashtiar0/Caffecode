@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 class MenuManagementScreen extends StatefulWidget {
@@ -57,7 +58,7 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
 
   Future<void> updateProductPrice(int productId, String text) async {
     final price = parsePrice(text);
-    if (price == null) return showMessage(context, 'invalid_data'.tr(), color: Colors.red[700]);
+    if (price == null) return showMessage(context, 'invalid_data'.tr(), color: AppColors.danger);
     await _run(() => Api.instance.updatePrice(productId, price), 'price_updated');
   }
 
@@ -78,29 +79,26 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFFF7F3EB),
-        title: Text('${'edit_price_of'.tr()} $productName', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown, fontFamily: 'Tahoma', fontSize: 16)),
+        title: Text('${'edit_price_of'.tr()} $productName'),
         content: TextField(
           controller: priceController,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
             labelText: 'enter_new_price'.tr(),
-            suffixText: 'IQD',
-            border: const OutlineInputBorder(),
+            suffixText: 'currency'.tr(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('cancel'.tr(), style: const TextStyle(color: Colors.grey, fontFamily: 'Tahoma')),
+            child: Text('cancel'.tr()),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.brown[600]),
             onPressed: () {
               Navigator.pop(context);
               updateProductPrice(productId, priceController.text);
             },
-            child: Text('update_btn'.tr(), style: const TextStyle(color: Colors.white, fontFamily: 'Tahoma')),
+            child: Text('update_btn'.tr()),
           ),
         ],
       ),
@@ -111,23 +109,75 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFFF7F3EB),
-        title: Text('delete_product_title'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontFamily: 'Tahoma')),
-        content: Text('${'delete_confirm_q'.tr()}\n"$productName"', style: const TextStyle(fontFamily: 'Tahoma')),
+        title: Text('delete_product_title'.tr()),
+        content: Text('${'delete_confirm_q'.tr()}\n"$productName"'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('no'.tr(), style: const TextStyle(color: Colors.grey, fontFamily: 'Tahoma')),
+            child: Text('no'.tr()),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red[700]),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () {
               Navigator.pop(context);
               deleteProduct(productId);
             },
-            child: Text('yes_delete'.tr(), style: const TextStyle(color: Colors.white, fontFamily: 'Tahoma')),
+            child: Text('yes_delete'.tr()),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildProduct(Map product) {
+    final name = product['name']?.toString() ?? 'unnamed'.tr();
+    final price = double.parse(product['price'].toString());
+    final available = product['is_available'] == true;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SoftCard(
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          children: [
+            Opacity(opacity: available ? 1 : 0.4, child: ProductPhoto(url: product['image_url'])),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(
+                    '${money(price)} ${'currency'.tr()}',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.greenLight),
+                  ),
+                  if (!available)
+                    Text('product_hidden'.tr(), style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+                ],
+              ),
+            ),
+            // کوژاندنەوە: بەرهەمەکە لە مینیوی کڕیار دەشاردرێتەوە
+            Switch(
+              value: available,
+              onChanged: (value) => _run(
+                () => Api.instance.setAvailable(product['id'], value),
+                value ? 'product_shown' : 'product_hidden',
+              ),
+            ),
+            PopupMenuButton<String>(
+              onSelected: (action) => action == 'edit'
+                  ? showEditPriceDialog(context, product['id'], name, price.round().toString())
+                  : confirmDeleteDialog(context, product['id'], name),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'edit', child: Text('edit_price_of'.tr())),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text('delete_btn'.tr(), style: const TextStyle(color: AppColors.danger)),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -135,98 +185,26 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F3EB),
       appBar: AppBar(
-        title: Text('menu_management'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: 'Tahoma')),
-        centerTitle: true,
-        backgroundColor: const Color(0xFF6D4C41),
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _reload,
-          )
-        ],
+        title: Text('nav_menu'.tr()),
+        actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _reload)],
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: Colors.brown[600],
-        foregroundColor: Colors.white,
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: _addProduct,
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: Text('add'.tr()),
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator(color: Colors.brown))
+          ? const Center(child: CircularProgressIndicator())
           : hasError
-          ? ServerErrorView(onRetry: _reload)
-          : products.isEmpty
-              ? Center(child: Text('no_products_found'.tr(), style: const TextStyle(fontFamily: 'Tahoma', fontSize: 18)))
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-                  itemCount: products.length,
-                  itemBuilder: (context, index) {
-                    var product = products[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      elevation: 2,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.all(12),
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.brown[100],
-                          radius: 24,
-                          foregroundImage: NetworkImage(product['image_url']),
-                          onForegroundImageError: (_, _) {},
-                          child: Icon(Icons.local_cafe, color: Colors.brown[800]),
-                        ),
-                        title: Text(
-                          product['name'] ?? 'unnamed'.tr(),
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, fontFamily: 'Tahoma'),
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 8.0),
-                          child: Text(
-                            '${double.parse(product['price'].toString()).toInt()} IQD',
-                            style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // کوژاندنەوە: بەرهەمەکە لە مینیوی کڕیار دەشاردرێتەوە
-                            Switch(
-                              value: product['is_available'] == true,
-                              onChanged: (value) => _run(
-                                () => Api.instance.setAvailable(product['id'], value),
-                                value ? 'product_shown' : 'product_hidden',
-                              ),
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.edit, color: Colors.blue),
-                              tooltip: 'edit_price_of'.tr(),
-                              onPressed: () {
-                                showEditPriceDialog(
-                                  context, 
-                                  product['id'], 
-                                  product['name'], 
-                                  double.parse(product['price'].toString()).toInt().toString()
-                                );
-                              },
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              tooltip: 'delete_product_title'.tr(),
-                              onPressed: () {
-                                confirmDeleteDialog(context, product['id'], product['name']);
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+              ? ServerErrorView(onRetry: _reload)
+              : products.isEmpty
+                  ? Center(child: Text('no_products_found'.tr()))
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                      itemCount: products.length,
+                      itemBuilder: (context, index) => _buildProduct(products[index]),
+                    ),
     );
   }
 }
@@ -290,8 +268,7 @@ class _AddProductDialogState extends State<_AddProductDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFFF7F3EB),
-      title: Text('add_drink'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown)),
+      title: Text('add_drink'.tr()),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -303,26 +280,27 @@ class _AddProductDialogState extends State<_AddProductDialog> {
                 width: double.maxFinite,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.brown[200]!),
+                  color: AppColors.sand,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.sand),
                 ),
                 child: _image == null
-                    ? const Icon(Icons.add_a_photo, size: 40, color: Colors.brown)
+                    ? const Icon(Icons.add_a_photo, size: 40, color: AppColors.green)
                     : Image.memory(_image!, fit: BoxFit.cover),
               ),
             ),
             const SizedBox(height: 15),
             TextField(controller: _name, decoration: InputDecoration(labelText: 'drink_name'.tr())),
+            const SizedBox(height: 12),
             TextField(
               controller: _price,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: 'price'.tr(), suffixText: 'IQD'),
+              decoration: InputDecoration(labelText: 'price'.tr(), suffixText: 'currency'.tr()),
             ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(_error!, style: TextStyle(color: Colors.red[700])),
+                child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
               ),
           ],
         ),
@@ -330,7 +308,6 @@ class _AddProductDialogState extends State<_AddProductDialog> {
       actions: [
         TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text('cancel'.tr())),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.brown[600], foregroundColor: Colors.white),
           onPressed: _busy ? null : _save,
           child: Text('add'.tr()),
         ),

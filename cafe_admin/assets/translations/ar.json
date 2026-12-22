@@ -54,5 +54,11 @@
   "print_qr": "طباعة QR",
   "product_added": "تمت إضافة المنتج ✔️",
   "product_shown": "يظهر في القائمة",
-  "product_hidden": "تم إخفاؤه من القائمة"
+  "product_hidden": "تم إخفاؤه من القائمة",
+  "nav_orders": "الطلبات",
+  "nav_menu": "القائمة",
+  "nav_tables": "الطاولات",
+  "nav_sales": "المبيعات",
+  "currency": "دينار",
+  "login_title": "إدارة المقهى"
 }

@@ -4,14 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cafe</title>
+    @include('partials.theme')
     <style>
-        body { font-family: Tahoma, sans-serif; background: #F7F3EB; color: #4E342E; text-align: center; padding: 30px 15px; line-height: 1.8; }
-        .qr svg { background: white; border-radius: 15px; padding: 10px; }
-        code { direction: ltr; display: inline-block; background: white; padding: 4px 12px; border-radius: 8px; font-size: 18px; }
+        body { text-align: center; padding: 40px 16px; } h1 { color: var(--green); } .logo { color: var(--green); }
+        .qr svg { background: white; border-radius: 24px; padding: 14px; max-width: 100%; }
+        code { direction: ltr; display: inline-block; background: var(--card); padding: 6px 16px; border-radius: 99px; font-size: 18px; }
     </style>
 </head>
 <body>
-    <h1>☕ سێرڤەرەکە ئیش دەکات</h1>
+    @include('partials.logo', ['size' => 72])
+    <h1>سێرڤەرەکە ئیش دەکات</h1>
     @if($qrCode)
         <p>بە مۆبایل ئەم QR ـە سکان بکە. ئەگەر هەمان لاپەڕە کرایەوە، پەیوەندییەکە دروستە.</p>
         <div class="qr">{!! $qrCode !!}</div>

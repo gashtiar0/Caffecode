@@ -2,13 +2,14 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'theme.dart';
 
 void showMessage(BuildContext context, String text, {Color? color}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Text(text, style: const TextStyle(fontWeight: FontWeight.bold)),
-      backgroundColor: color ?? Colors.brown[800],
+      backgroundColor: color ?? AppColors.green,
     ));
 }
 
@@ -45,7 +46,7 @@ class ServerErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 70, color: Color(0xFFA1887F)),
+            const Icon(Icons.cloud_off, size: 70, color: AppColors.muted),
             const SizedBox(height: 12),
             Text('server_error'.tr()),
             const SizedBox(height: 12),
@@ -53,4 +54,51 @@ class ServerErrorView extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// 12500 -> 12,500
+String money(num value) => value.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+
+/// کارتی خڕی سپی کە لە هەموو شاشەکاندا بەکاردێت.
+class SoftCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+  const SoftCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.color = AppColors.card});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [BoxShadow(color: AppColors.green.withValues(alpha: 0.07), blurRadius: 18, offset: const Offset(0, 6))],
+        ),
+        child: child,
+      );
+}
+
+/// وێنەی بەرهەم لەسەر پاشبنەمایەکی کاڵ؛ وێنەی بێ پاشبنەماش جوان دەردەکەوێت.
+class ProductPhoto extends StatelessWidget {
+  final String? url;
+  final double size;
+  const ProductPhoto({super.key, required this.url, this.size = 72});
+
+  @override
+  Widget build(BuildContext context) {
+    const fallback = Icon(Icons.local_cafe_outlined, color: AppColors.green);
+    return Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(18)),
+      child: url == null
+          ? fallback
+          : Image.network(
+              url!,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => fallback,
+            ),
+    );
+  }
 }

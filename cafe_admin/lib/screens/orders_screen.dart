@@ -6,13 +6,12 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../theme.dart';
 import '../widgets.dart';
-import 'analytics_screen.dart';
-import 'menu_management_screen.dart';
-import 'tables_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key});
+  final ValueNotifier<int> pendingCount;
+  const OrdersScreen({super.key, required this.pendingCount});
 
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
@@ -21,7 +20,7 @@ class OrdersScreen extends StatefulWidget {
 class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver {
   static const _pollEvery = Duration(seconds: 5);
 
-  final AudioPlayer _player = AudioPlayer();
+  AudioPlayer? _player;
   final Set<int> _busy = {};
   Timer? _timer;
   bool _loading = false;
@@ -44,7 +43,7 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
   void dispose() {
     _timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    _player.dispose();
+    _player?.dispose();
     super.dispose();
   }
 
@@ -70,6 +69,7 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
         _completed = completed;
         _offline = false;
       });
+      widget.pendingCount.value = pending.length;
       if (hasNew) _alertNewOrder(pending.last.tableNumber);
     } catch (e) {
       debugPrint('Refresh failed: $e');
@@ -80,10 +80,11 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
   }
 
   Future<void> _alertNewOrder(String table) async {
-    showMessage(context, '${'new_order'.tr()} - ${'table_number'.tr()} $table', color: Colors.green[800]);
+    showMessage(context, '${'new_order'.tr()} - ${'table_number'.tr()} $table', color: AppColors.greenLight);
     try {
-      await _player.stop();
-      await _player.play(AssetSource('sounds/new_order.wav'));
+      final player = _player ??= AudioPlayer();
+      await player.stop();
+      await player.play(AssetSource('sounds/new_order.wav'));
     } catch (e) {
       debugPrint('Sound failed: $e');
     }
@@ -101,6 +102,7 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
         _completed?.removeWhere((o) => o.id == id);
       }
     });
+    widget.pendingCount.value = _pending?.length ?? 0;
     if (done) showMessage(context, message.tr());
   }
 
@@ -110,13 +112,12 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFFF7F3EB),
-        title: Text('delete_order_title'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown)),
+        title: Text('delete_order_title'.tr()),
         content: Text('delete_order_msg'.tr()),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text('cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red[700], foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(context, true),
             child: Text('delete_btn'.tr()),
           ),
@@ -128,10 +129,8 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
     }
   }
 
-  void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
-
   String _time(DateTime? t) =>
-      t == null ? '' : '  (${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')})';
+      t == null ? '' : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
@@ -139,9 +138,7 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('orders_list'.tr(), style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: const Color(0xFF6D4C41),
-        foregroundColor: Colors.white,
+        title: Text('nav_orders'.tr()),
         actions: [
           IconButton(icon: const Icon(Icons.refresh), onPressed: _refresh),
           PopupMenuButton<String>(
@@ -153,15 +150,7 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
               PopupMenuItem(value: 'en', child: Text('English')),
             ],
           ),
-          PopupMenuButton<VoidCallback>(
-            onSelected: (action) => action(),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: () => _open(const MenuManagementScreen()), child: Text('menu_management'.tr())),
-              PopupMenuItem(value: () => _open(const TablesScreen()), child: Text('tables'.tr())),
-              PopupMenuItem(value: () => _open(const AnalyticsScreen()), child: Text('analytics_title'.tr())),
-              PopupMenuItem(value: Api.instance.logout, child: Text('logout'.tr())),
-            ],
-          ),
+          IconButton(icon: const Icon(Icons.logout), tooltip: 'logout'.tr(), onPressed: Api.instance.logout),
         ],
       ),
       body: Column(
@@ -169,7 +158,7 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
           if (_offline)
             Container(
               width: double.infinity,
-              color: Colors.red[700],
+              color: AppColors.danger,
               padding: const EdgeInsets.all(8),
               child: Text(
                 'server_error'.tr(),
@@ -180,6 +169,14 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
           Padding(
             padding: const EdgeInsets.all(12),
             child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                backgroundColor: AppColors.card,
+                selectedBackgroundColor: AppColors.green,
+                selectedForegroundColor: Colors.white,
+                side: const BorderSide(color: AppColors.sand),
+                textStyle: const TextStyle(fontFamily: 'Vazirmatn', fontWeight: FontWeight.w700),
+              ),
               segments: [
                 ButtonSegment(value: false, label: Text('${'pending'.tr()} (${_pending?.length ?? 0})')),
                 ButtonSegment(value: true, label: Text('completed'.tr())),
@@ -201,16 +198,16 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
     if (orders == null) {
       return _offline
           ? ServerErrorView(onRetry: _refresh)
-          : const Center(child: CircularProgressIndicator(color: Colors.brown));
+          : const Center(child: CircularProgressIndicator());
     }
     if (orders.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.coffee_rounded, size: 100, color: Color(0xFFA1887F)),
+            const Icon(Icons.coffee_outlined, size: 90, color: AppColors.gold),
             const SizedBox(height: 20),
-            Text('no_orders'.tr(), style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.brown[700])),
+            Text('no_orders'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.muted)),
           ],
         ),
       );
@@ -219,7 +216,7 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 500,
-        mainAxisExtent: 390,
+        mainAxisExtent: 330,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
@@ -229,149 +226,113 @@ class _OrdersScreenState extends State<OrdersScreen> with WidgetsBindingObserver
   }
 
   Widget _buildCard(CafeOrder order) {
-    return Card(
-      color: Colors.white,
-      elevation: 3,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: Colors.brown[400],
-                      child: Text(
-                        order.tableNumber,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${'table_number'.tr()} ${order.tableNumber}${_time(order.createdAt)}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
-                  ],
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                constraints: const BoxConstraints(minWidth: 46),
+                height: 46,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: AppColors.green, borderRadius: BorderRadius.circular(16)),
+                child: Text(
+                  order.tableNumber,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18),
                 ),
-                //delete order
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: const Icon(Icons.delete_outline, color: Colors.red, size: 24),
-                  onPressed: () {
-                    _confirmDelete(order.id);
-                  },
-                ),
-              ],
-            ),
-            
-            const Divider(height: 16, thickness: 1, color: Color(0xFFEFEBE9)),
-            
-            Expanded(
-              child: SingleChildScrollView(
+              ),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ...order.items.map((item) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4.0),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.brown[100],
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${item.quantity}x',
-                              style: TextStyle(color: Colors.brown[800], fontWeight: FontWeight.bold, fontSize: 12),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              item.productName ?? 'unknown'.tr(),
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Text(
-                            '${(item.price * item.quantity).toInt()}',
-                            style: const TextStyle(color: Colors.grey, fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    )),
-
-                    if (order.note != null && order.note!.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.orange[50],
-                          border: Border.all(color: Colors.orange[200]!),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.speaker_notes, size: 18, color: Colors.orange[800]),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '${'note'.tr()}: ${order.note}',
-                                style: TextStyle(color: Colors.orange[900], fontSize: 13, fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ]
+                    Text(
+                      '${'table_number'.tr()} ${order.tableNumber}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    ),
+                    Text(_time(order.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                   ],
                 ),
               ),
-            ),
-
-            const Divider(height: 16, thickness: 1, color: Color(0xFFEFEBE9)),
-            
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${'total'.tr()}:',
-                  style: TextStyle(color: Colors.brown[800], fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                Text(
-                  '${order.totalPrice.toInt()} IQD',
-                  style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w900, fontSize: 15),
-                ),
-              ],
-            ),
-            if (order.status == 'pending') ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green[700],
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: _busy.contains(order.id) ? null : () => _complete(order.id),
-                  icon: const Icon(Icons.check),
-                  label: Text('complete_order'.tr()),
-                ),
+              IconButton(
+                tooltip: 'delete_btn'.tr(),
+                icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                onPressed: _busy.contains(order.id) ? null : () => _confirmDelete(order.id),
               ),
             ],
-          ],
-        ),
+          ),
+          const Divider(height: 24),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                for (final item in order.items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                          decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(99)),
+                          child: Text('${item.quantity}×', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            item.productName ?? 'unknown'.tr(),
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        Text(money(item.price * item.quantity), style: const TextStyle(color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                if (order.note != null && order.note!.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      '${'note'.tr()}: ${order.note}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('total'.tr(), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                    Text(
+                      '${money(order.totalPrice)} ${'currency'.tr()}',
+                      style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 18),
+                    ),
+                  ],
+                ),
+              ),
+              if (order.status == 'pending')
+                ElevatedButton.icon(
+                  onPressed: _busy.contains(order.id) ? null : () => _complete(order.id),
+                  icon: const Icon(Icons.check, size: 20),
+                  label: Text('complete_order'.tr()),
+                )
+              else
+                const Icon(Icons.check_circle, color: AppColors.greenLight),
+            ],
+          ),
+        ],
       ),
     );
   }

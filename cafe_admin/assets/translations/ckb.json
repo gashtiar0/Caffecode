@@ -54,5 +54,11 @@
   "print_qr": "چاپکردنی QR",
   "product_added": "بەرهەمەکە زیادکرا ✔️",
   "product_shown": "لە مینیو دەردەکەوێت",
-  "product_hidden": "لە مینیو شاردرایەوە"
+  "product_hidden": "لە مینیو شاردرایەوە",
+  "nav_orders": "داواکارییەکان",
+  "nav_menu": "مینیو",
+  "nav_tables": "مێزەکان",
+  "nav_sales": "فرۆشتن",
+  "currency": "دینار",
+  "login_title": "بەڕێوەبردنی کافێ"
 }
