@@ -19,6 +19,7 @@ Route::prefix('admin')->group(function () {
 
         Route::get('/products', [ProductController::class, 'getProducts']);
         Route::post('/products/add', [ProductController::class, 'storeProduct']);
+        Route::put('/products/{product}', [ProductController::class, 'updateProduct']);
         Route::put('/products/{product}/price', [ProductController::class, 'updatePrice']);
         Route::put('/products/{product}/availability', [ProductController::class, 'updateAvailability']);
         Route::delete('/products/{product}', [ProductController::class, 'deleteProduct']);

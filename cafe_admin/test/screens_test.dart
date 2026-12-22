@@ -19,7 +19,7 @@ void main() {
   final completed = <String>[];
 
   Map<String, dynamic> product(int id, String name, int price) =>
-      {'id': id, 'name': name, 'price': '$price.00', 'is_available': id != 2, 'image_url': 'http://x/$id.png'};
+      {'id': id, 'name': name, 'price': '$price.00', 'is_available': id != 2, 'image_url': 'http://x/$id.png', 'category': id == 1 ? 'hot' : 'dessert'};
 
   http.Response reply(http.Request request) {
     final path = request.url.path;
@@ -36,7 +36,7 @@ void main() {
               'total_price': '1250000.00',
               'status': 'pending',
               'note': 'بێ شەکر تکایە',
-              'created_at': '2026-12-22T08:05:00Z',
+              'created_at': DateTime.now().toUtc().subtract(const Duration(minutes: 18)).toIso8601String(),
               'items': [
                 {'product': product(1, 'کاپۆچینۆ', 3000), 'quantity': 2, 'price': '3000.00'},
                 {'product': product(2, 'کێکی فراولە لەگەڵ کرێمی تازە', 4500), 'quantity': 1, 'price': '4500.00'},
@@ -65,6 +65,10 @@ void main() {
         'recent_logs': [
           {'amount_sold': 2, 'sale_date': '2026-12-22T08:05:00Z', 'product': product(1, 'کاپۆچینۆ', 3000)},
         ],
+        'daily': [
+          for (var i = 1; i <= 7; i++) {'date': '2026-12-0$i', 'revenue': i == 3 ? 0 : i * 187500},
+        ],
+        'today_revenue': 1312500,
         'total_revenue': 12650000,
         'total_items': 1342,
       };
@@ -77,6 +81,7 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
 
+    debugDisableShadows = false;
     SharedPreferences.setMockInitialValues({});
     await tester.runAsync(() async {
       final font = FontLoader('Vazirmatn');
@@ -128,32 +133,61 @@ void main() {
 
     await settle();
     await shot('1-login');
-    await tester.enterText(find.byType(TextField).at(1), 'a@example.com');
-    await tester.enterText(find.byType(TextField).at(2), 'password');
+    await tester.enterText(find.byType(TextField).at(0), 'a@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'password');
     await tester.tap(find.byType(ElevatedButton));
     await settle();
 
-    expect(find.text('1,250,000 دینار'), findsOneWidget);
+    expect(find.text('1,250,000 دینار'), findsWidgets);
     await shot('2-orders');
 
-    for (final (name, icon, text) in [
-      ('3-menu', Icons.local_cafe_outlined, 'کاپۆچینۆ'),
-      ('4-tables', Icons.qr_code_2, 'مێزی ژمارە 3'),
-      ('5-sales', Icons.bar_chart_rounded, '12,650,000 دینار'),
+    for (final (name, tab, text) in [
+      ('3-menu', 1, 'کاپۆچینۆ'),
+      ('4-tables', 2, 'مێزی 3'),
+      ('5-sales', 3, '12,650,000 دینار'),
     ]) {
-      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.byIcon(icon)));
+      await tester.tap(find.byKey(ValueKey('nav-$tab')));
       await settle();
       expect(find.text(text), findsWidgets);
       await shot(name);
     }
 
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.byIcon(Icons.receipt_long_outlined)));
+    // فۆڕمی زیادکردن
+    await tester.tap(find.byKey(const ValueKey('nav-1')));
     await settle();
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await settle();
+    await shot('6-add');
+    await tester.tapAt(const Offset(20, 20));
+    await settle();
+
+    // شاشەی پان (تابلێت و Chrome)
+    tester.view.physicalSize = const Size(2400, 1500);
+    await settle();
+    for (final tab in [0, 1, 2, 3]) {
+      await tester.tap(find.byKey(ValueKey('nav-$tab')));
+      await settle();
+      await shot('wide-$tab');
+    }
+    // مۆبایلی بچووک
+    tester.view.physicalSize = const Size(640, 1136);
+    await settle();
+    for (final tab in [0, 1, 2, 3]) {
+      await tester.tap(find.byKey(ValueKey('nav-$tab')));
+      await settle();
+      await shot('small-$tab');
+    }
+    tester.view.physicalSize = const Size(780, 1600);
+    await settle();
+
+    await tester.tap(find.byKey(const ValueKey('nav-0')));
+    await settle();
+    await tester.tap(find.byIcon(Icons.check_rounded));
     await settle();
     expect(completed, ['/api/admin/orders/1/complete']);
     expect(find.text('1,250,000 دینار'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
+    debugDisableShadows = true;
   });
 }

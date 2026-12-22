@@ -20,5 +20,18 @@
     "your_order": "Your order",
     "add": "Add",
     "success_text": "We have it and are preparing it now.",
-    "scan": "Scan to see the menu and order"
+    "scan": "Scan to see the menu and order",
+    "nav_home": "Home",
+    "nav_favorites": "Favorites",
+    "nav_cart": "Cart",
+    "cat_all": "All",
+    "cat_hot": "Hot",
+    "cat_cold": "Cold",
+    "cat_dessert": "Desserts",
+    "cat_food": "Food",
+    "cat_other": "Other",
+    "no_favorites": "Nothing here yet. Tap the heart on a photo.",
+    "empty_cart": "Your cart is empty. Pick something from the menu.",
+    "see_menu": "See the menu",
+    "favorite": "Favorite"
 }

@@ -121,4 +121,25 @@ class CafeTest extends TestCase
         $this->app['env'] = 'production';
         $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->get('/')->assertDontSee($table->token);
     }
+
+    public function test_product_can_be_edited_and_sales_are_grouped_by_day(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $table = Table::create(['table_number' => '1']);
+        $tea = Product::create(['name' => 'Tea', 'price' => 1000]);
+
+        $this->putJson("/api/admin/products/{$tea->id}", ['name' => 'Chai', 'price' => 1500, 'category' => 'hot'])
+            ->assertOk()->assertJsonPath('data.category', 'hot');
+        $this->putJson("/api/admin/products/{$tea->id}", ['name' => 'Chai', 'price' => 1500, 'category' => 'nope'])
+            ->assertStatus(422);
+
+        $this->order($table, [['id' => $tea->id, 'qty' => 2]]);
+        $this->postJson('/api/admin/orders/'.Order::sole()->id.'/complete')->assertOk();
+        SaleLog::create(['product_id' => $tea->id, 'amount_sold' => 1, 'unit_price' => 700, 'sale_date' => now()->subDays(2)]);
+        SaleLog::create(['product_id' => $tea->id, 'amount_sold' => 1, 'unit_price' => 900, 'sale_date' => now()->subDays(9)]);
+
+        $this->getJson('/api/admin/analytics')->assertJsonCount(7, 'daily')
+            ->assertJson(['today_revenue' => 3000, 'total_revenue' => 4600])
+            ->assertJsonPath('daily.4.revenue', 700);
+    }
 }

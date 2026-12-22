@@ -11,9 +11,12 @@ class Product extends Model
     // SoftDeletes: سڕینەوەی بەرهەم مێژووی فرۆشتن و داواکارییە کۆنەکان ناسڕێتەوە.
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['name', 'price', 'image', 'is_available'];
+    protected $fillable = ['name', 'price', 'category', 'image', 'is_available'];
+
+    public const CATEGORIES = ['hot', 'cold', 'dessert', 'food', 'other'];
 
     protected $attributes = [
+        'category' => 'other',
         'image' => 'default.png',
         'is_available' => true,
     ];

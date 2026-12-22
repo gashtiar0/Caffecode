@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
+import '../design.dart';
 import 'analytics_screen.dart';
 import 'menu_management_screen.dart';
 import 'orders_screen.dart';
@@ -17,6 +17,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   final ValueNotifier<int> _pending = ValueNotifier(0);
+  final GlobalKey _pagesKey = GlobalKey();
   int _index = 0;
 
   @override
@@ -27,39 +28,40 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+
+    // key: گۆڕینی قەبارەی پەنجەرە شاشەکان لەناو نابات
+    final pages = IndexedStack(
+      key: _pagesKey,
+      index: _index,
+      sizing: StackFit.expand,
+      children: [
+        OrdersScreen(pendingCount: _pending),
+        // ئەوانی تر هەر جارێک دەکرێنەوە داتای نوێ دەهێنن
+        _index == 1 ? const MenuManagementScreen() : const SizedBox(),
+        _index == 2 ? const TablesScreen() : const SizedBox(),
+        _index == 3 ? const AnalyticsScreen() : const SizedBox(),
+      ],
+    );
+    final nav = ValueListenableBuilder<int>(
+      valueListenable: _pending,
+      builder: (_, count, _) => FloatingNav(
+        vertical: wide,
         index: _index,
-        children: [
-          OrdersScreen(pendingCount: _pending),
-          // ئەوانی تر هەر جارێک دەکرێنەوە داتای نوێ دەهێنن
-          _index == 1 ? const MenuManagementScreen() : const SizedBox(),
-          _index == 2 ? const TablesScreen() : const SizedBox(),
-          _index == 3 ? const AnalyticsScreen() : const SizedBox(),
+        badge: count,
+        onTap: (i) => setState(() => _index = i),
+        items: [
+          NavItem(Icons.receipt_long_rounded, 'nav_orders'.tr()),
+          NavItem(Icons.local_cafe_rounded, 'nav_menu'.tr()),
+          NavItem(Icons.qr_code_2_rounded, 'nav_tables'.tr()),
+          NavItem(Icons.bar_chart_rounded, 'nav_sales'.tr()),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(
-            icon: ValueListenableBuilder<int>(
-              valueListenable: _pending,
-              builder: (_, count, _) => Badge(
-                isLabelVisible: count > 0,
-                backgroundColor: AppColors.gold,
-                textColor: Colors.black,
-                label: Text('$count'),
-                child: const Icon(Icons.receipt_long_outlined),
-              ),
-            ),
-            label: 'nav_orders'.tr(),
-          ),
-          NavigationDestination(icon: const Icon(Icons.local_cafe_outlined), label: 'nav_menu'.tr()),
-          NavigationDestination(icon: const Icon(Icons.qr_code_2), label: 'nav_tables'.tr()),
-          NavigationDestination(icon: const Icon(Icons.bar_chart_rounded), label: 'nav_sales'.tr()),
-        ],
-      ),
+    );
+
+    return Scaffold(
+      body: wide ? Row(children: [nav, Expanded(child: pages)]) : pages,
+      bottomNavigationBar: wide ? null : nav,
     );
   }
 }

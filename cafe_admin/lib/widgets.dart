@@ -59,6 +59,14 @@ class ServerErrorView extends StatelessWidget {
 /// 12500 -> 12,500
 String money(num value) => value.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
 
+/// 12500 -> 12.5K ، 1250000 -> 1.3M (بۆ سەر ستوونەکانی چارت)
+String compactMoney(num value) {
+  String short(double v) => v.toStringAsFixed(1).replaceAll('.0', '');
+  if (value >= 999950) return '${short(value / 1000000)}M';
+  if (value >= 1000) return '${short(value / 1000)}K';
+  return '${value.round()}';
+}
+
 /// کارتی خڕی سپی کە لە هەموو شاشەکاندا بەکاردێت.
 class SoftCard extends StatelessWidget {
   final Widget child;
@@ -81,23 +89,36 @@ class SoftCard extends StatelessWidget {
 /// وێنەی بەرهەم لەسەر پاشبنەمایەکی کاڵ؛ وێنەی بێ پاشبنەماش جوان دەردەکەوێت.
 class ProductPhoto extends StatelessWidget {
   final String? url;
-  final double size;
-  const ProductPhoto({super.key, required this.url, this.size = 72});
+  final double? size;
+  final double radius;
+  const ProductPhoto({super.key, required this.url, this.size, this.radius = 18});
 
   @override
   Widget build(BuildContext context) {
-    const fallback = Icon(Icons.local_cafe_outlined, color: AppColors.green);
+    const fallback = Center(child: Icon(Icons.local_cafe_rounded, color: AppColors.gold, size: 30));
     return Container(
       width: size,
       height: size,
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(18)),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFF4ECE1), AppColors.sand],
+        ),
+        borderRadius: BorderRadius.circular(radius),
+      ),
       child: url == null
           ? fallback
-          : Image.network(
-              url!,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => fallback,
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(radius - 6),
+              child: Image.network(
+                url!,
+                fit: BoxFit.contain,
+                // بۆ ئەوەی لە Chrome ـیش وێنەکان دەربکەون
+                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                errorBuilder: (_, _, _) => fallback,
+              ),
             ),
     );
   }

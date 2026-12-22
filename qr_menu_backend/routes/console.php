@@ -86,11 +86,11 @@ Artisan::command('cafe:ready', function () {
     // مینیوی نموونە، تەنها ئەگەر هەرگیز هیچ بەرهەمێک نەبووبێت
     if (Product::withTrashed()->doesntExist()) {
         foreach ([
-            ['چای', 1000, 'tea'], ['کاپۆچینۆ', 3000, 'cappuccino'], ['لاتێ', 3500, 'latte'],
-            ['سمووزی', 4000, 'smoothie'], ['میلکشەیک', 4500, 'milkshake'], ['ئایسکرێم', 4000, 'icecream'],
-            ['کێکی فراولە', 4500, 'cake'], ['کرێپ', 5000, 'crepe'], ['وافڵ', 5500, 'waffle'],
-        ] as [$name, $price, $image]) {
-            Product::create(['name' => $name, 'price' => $price, 'image' => "demo-{$image}.webp"]);
+            ['چای', 1000, 'tea', 'hot'], ['کاپۆچینۆ', 3000, 'cappuccino', 'hot'], ['لاتێ', 3500, 'latte', 'hot'],
+            ['سمووزی', 4000, 'smoothie', 'cold'], ['میلکشەیک', 4500, 'milkshake', 'cold'], ['ئایسکرێم', 4000, 'icecream', 'dessert'],
+            ['کێکی فراولە', 4500, 'cake', 'dessert'], ['کرێپ', 5000, 'crepe', 'dessert'], ['وافڵ', 5500, 'waffle', 'dessert'],
+        ] as [$name, $price, $image, $category]) {
+            Product::create(['name' => $name, 'price' => $price, 'category' => $category, 'image' => "demo-{$image}.webp"]);
         }
     }
 

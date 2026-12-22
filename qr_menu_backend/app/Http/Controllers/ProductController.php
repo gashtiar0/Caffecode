@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Table;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -29,6 +30,7 @@ class ProductController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'price' => 'required|numeric|min:0|max:99999999',
+            'category' => ['nullable', Rule::in(Product::CATEGORIES)],
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
@@ -42,10 +44,22 @@ class ProductController extends Controller
         $product = Product::create([
             'name' => $data['name'],
             'price' => $data['price'],
+            'category' => $data['category'] ?? 'other',
             'image' => $imageName,
         ]);
 
         return response()->json(['status' => 'success', 'data' => $product], 201);
+    }
+
+    public function updateProduct(Request $request, Product $product)
+    {
+        $product->update($request->validate([
+            'name' => 'required|string|max:255',
+            'price' => 'required|numeric|min:0|max:99999999',
+            'category' => ['required', Rule::in(Product::CATEGORIES)],
+        ]));
+
+        return response()->json(['status' => 'success', 'data' => $product]);
     }
 
     public function updatePrice(Request $request, Product $product)

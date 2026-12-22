@@ -112,8 +112,21 @@ class OrderController extends Controller
 
     public function getAnalytics()
     {
+        // داهاتی 7 ڕۆژی ڕابردوو، ڕۆژەکانی بێ فرۆشتنیش بە 0
+        $perDay = SaleLog::where('sale_date', '>=', now()->subDays(6)->startOfDay())
+            ->get(['sale_date', 'amount_sold', 'unit_price'])
+            ->groupBy(fn ($log) => $log->sale_date->toDateString())
+            ->map(fn ($logs) => (float) $logs->sum(fn ($log) => $log->amount_sold * $log->unit_price));
+        $daily = collect(range(6, 0))->map(function ($ago) use ($perDay) {
+            $date = now()->subDays($ago)->toDateString();
+
+            return ['date' => $date, 'revenue' => $perDay[$date] ?? 0];
+        });
+
         return response()->json([
             'status' => 'success',
+            'daily' => $daily,
+            'today_revenue' => $daily->last()['revenue'],
             'top_products' => ProductSale::with('product')->orderByDesc('total_sold')->take(10)->get(),
             'recent_logs' => SaleLog::with('product')
                 ->whereBetween('sale_date', [now()->startOfDay(), now()->endOfDay()])

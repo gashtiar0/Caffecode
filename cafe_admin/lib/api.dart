@@ -104,11 +104,12 @@ class Api {
 
   Future<List> products() async => (await _send('GET', '/products'))['data'];
 
-  Future<void> addProduct(String name, double price, {Uint8List? image, String? imageName}) async {
+  Future<void> addProduct(String name, double price, String category, {Uint8List? image, String? imageName}) async {
     final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/admin/products/add'))
       ..headers.addAll(_headers)
       ..fields['name'] = name
-      ..fields['price'] = price.toString();
+      ..fields['price'] = price.toString()
+      ..fields['category'] = category;
     if (image != null) {
       request.files.add(http.MultipartFile.fromBytes('image', image, filename: imageName ?? 'image.jpg'));
     }
@@ -116,7 +117,8 @@ class Api {
     await _read(await http.Response.fromStream(await client.send(request).timeout(uploadTimeout)).timeout(uploadTimeout));
   }
 
-  Future<void> updatePrice(int id, double price) => _send('PUT', '/products/$id/price', body: {'price': price});
+  Future<void> updateProduct(int id, String name, double price, String category) =>
+      _send('PUT', '/products/$id', body: {'name': name, 'price': price, 'category': category});
   Future<void> setAvailable(int id, bool value) =>
       _send('PUT', '/products/$id/availability', body: {'is_available': value});
   Future<void> deleteProduct(int id) => _send('DELETE', '/products/$id');
