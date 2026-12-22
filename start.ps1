@@ -9,12 +9,14 @@ try {
     Set-Location (Join-Path $PSScriptRoot 'qr_menu_backend')
 
     Step '1/6 PHP'
-    $env:Path += ";$HOME\.config\herd-lite\bin"
+    # First in the list, so an older PHP (for example from XAMPP) is not used by mistake
+    $env:Path = "$HOME\.config\herd-lite\bin;$env:Path"
     if (-not (Get-Command php -ErrorAction SilentlyContinue) -or -not (Get-Command composer -ErrorAction SilentlyContinue)) {
         throw 'PHP or Composer is not installed.'
     }
     $php = (Get-Command php -CommandType Application | Select-Object -First 1).Source
     Write-Host $php
+    Run php -r 'if (PHP_VERSION_ID < 80300) { echo PHP_VERSION, PHP_EOL; exit(1); }'
 
     Step '2/6 Laravel packages'
     Run composer install --no-interaction --ignore-platform-req=ext-gd
